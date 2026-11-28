@@ -246,19 +246,24 @@ module Homebrew
           locator: "HEAD:docs/CHANGELOG.md",
         )
         opened = nil
+        browser_open = Utils::Browser.method(:open)
 
         cmd.define_singleton_method(:resolve_target) { target }
         cmd.define_singleton_method(:resolve_source_refs) { |_target| [source] }
         cmd.define_singleton_method(:scan_for_changelog) { |_refs, _patterns| match }
         cmd.define_singleton_method(:fetch_changelog) { |_match| raise "fetch should not be called in open mode" }
         cmd.define_singleton_method(:process_output) { |_fetched| raise "process should not be called in open mode" }
-        cmd.define_singleton_method(:exec_browser) { |url| opened = url }
+        Utils::Browser.define_singleton_method(:open) { |url| opened = url }
 
-        out = capture_stdout { cmd.run }
+        begin
+          out = capture_stdout { cmd.run }
 
-        expected_url = "https://github.com/foo/bar/blob/HEAD/docs/CHANGELOG.md"
-        assert(out.include?(expected_url), "expected open URL in output")
-        assert(opened == expected_url, "expected browser to be called with open URL")
+          expected_url = "https://github.com/foo/bar/blob/HEAD/docs/CHANGELOG.md"
+          assert(out.include?(expected_url), "expected open URL in output")
+          assert(opened == expected_url, "expected browser to be called with open URL")
+        ensure
+          Utils::Browser.define_singleton_method(:open, browser_open)
+        end
       end
 
       def test_print_url_prints_url_without_opening_browser
@@ -271,19 +276,24 @@ module Homebrew
           locator: "HEAD:docs/CHANGELOG.md",
         )
         opened = false
+        browser_open = Utils::Browser.method(:open)
 
         cmd.define_singleton_method(:resolve_target) { target }
         cmd.define_singleton_method(:resolve_source_refs) { |_target| [source] }
         cmd.define_singleton_method(:scan_for_changelog) { |_refs, _patterns| match }
         cmd.define_singleton_method(:fetch_changelog) { |_match| raise "fetch should not be called in print-url mode" }
         cmd.define_singleton_method(:process_output) { |_fetched| raise "process should not be called in print-url mode" }
-        cmd.define_singleton_method(:exec_browser) { |_url| opened = true }
+        Utils::Browser.define_singleton_method(:open) { |_url| opened = true }
 
-        out = capture_stdout { cmd.run }
+        begin
+          out = capture_stdout { cmd.run }
 
-        expected_url = "https://github.com/foo/bar/blob/HEAD/docs/CHANGELOG.md"
-        assert(out.include?(expected_url), "expected URL in output")
-        assert(opened == false, "browser should not be called in print-url mode")
+          expected_url = "https://github.com/foo/bar/blob/HEAD/docs/CHANGELOG.md"
+          assert(out.include?(expected_url), "expected URL in output")
+          assert(opened == false, "browser should not be called in print-url mode")
+        ensure
+          Utils::Browser.define_singleton_method(:open, browser_open)
+        end
       end
 
       def test_execution_error_exits_with_code_2

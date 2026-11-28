@@ -4,6 +4,7 @@
 require "abstract_command"
 require "formula"
 require "uri"
+require "utils/browser"
 require_relative "../lib/changelog/patterns"
 require_relative "../lib/changelog/errors"
 require_relative "../lib/changelog/repo_resolver"
@@ -227,7 +228,7 @@ module Homebrew
 
       sig { params(url: String).void }
       def open_browser_url(url)
-        exec_browser(url)
+        Utils::Browser.open(url)
       rescue StandardError => e
         opoo "Could not open browser automatically: #{e.message}"
       end
